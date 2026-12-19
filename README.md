@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Wannabesesh/Thymos-app/releases"><img src="https://img.shields.io/badge/версия-1.0.0-ec8463?style=for-the-badge" alt="версия 1.0.0"></a>
+  <a href="https://github.com/Wannabesesh/Thymos-app/releases"><img src="https://img.shields.io/badge/версия-1.0.1-ec8463?style=for-the-badge" alt="версия 1.0.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/лицензия-MIT-c85a8c?style=for-the-badge" alt="MIT"></a>
   <img src="https://img.shields.io/badge/Python-3.12+-3776ab?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.12+">
   <img src="https://img.shields.io/badge/Linux%20·%20Windows-222?style=for-the-badge&logo=linux&logoColor=white" alt="Linux и Windows">

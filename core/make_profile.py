@@ -134,7 +134,7 @@ if __name__ == "__main__":
     a = ap.parse_args()
     prof, usage = generate(a.card, a.id)
     out = a.out or os.path.join(HERE, "profiles", prof["id"] + ".json")
-    json.dump(prof, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    proxy.write_json(out, prof, indent=2)
     print("saved", out)
     for g, e in prof["generated"]["evidence"].items():
         print(f"  {g:18s} {prof['genome'][g]:.2f}  {'✓' if e['grounded'] else '✗ (нет цитаты → 0.5)'}  «{(e['quote'] or '')[:70]}»")

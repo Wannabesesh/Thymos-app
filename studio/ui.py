@@ -72,7 +72,11 @@ except Exception: JOB_HANDLE = None
 # ---------------------------------------------------------------- the Thymos core (proxy.py) control
 import atexit, collections, urllib.request
 KRP = studio_api.KRP                                    # the core's folder (THYMOS_CORE or ../core)
-from shared import api_key, provider_of
+from shared import api_key, key_ready, provider_of, write_json
+
+def clamp(v, lo, hi, default, cast=int):
+    try: return max(lo, min(hi, cast(v)))
+    except Exception: return default
 PX = {"proc": None, "started": None, "log": collections.deque(maxlen=400)}
 
 krp_cfg = studio_api.cfg
@@ -160,7 +164,7 @@ def px_set_config(d):
     if "temperature" in d: c["upstream"]["temperature"] = clamp(d["temperature"], 0.0, 1.5, 0.8, float)
     if "max_tokens" in d: c["upstream"]["max_tokens"] = clamp(d["max_tokens"], 100, 4000, 2500)
     if "user_name" in d: c["user_name"] = str(d["user_name"])[:40] or "Собеседник"
-    json.dump(c, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    write_json(path, c, indent=2)
 
 STUDIO_POST = {
     "memory": lambda d: studio_api.memory_edit(d["id"], d),
@@ -206,7 +210,7 @@ def app_settings_set(d):
     c = local_cfg()
     if "quiet" in d: c["quiet"] = [int(d["quiet"][0]) % 24, int(d["quiet"][1]) % 24]
     if "push_text" in d: c["push_text"] = bool(d["push_text"])
-    json.dump(c, open(LOCAL_CFG, "w", encoding="utf-8"))
+    write_json(LOCAL_CFG, c)
     return CHAT.app_settings()
 
 def studio_get(path, q):
@@ -320,8 +324,11 @@ class H(BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         if self.cross_site(): return self.send(403, {"error": "запрос с чужого сайта"})
         if not self.gate(path): return
-        n = int(self.headers.get("Content-Length", 0))
-        data = json.loads(self.rfile.read(n) or b"{}")
+        try:
+            data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            if not isinstance(data, dict): raise ValueError
+        except ValueError:
+            return self.send(400, {"error": "тело запроса — не JSON-объект"})
         if path == "/api/app/settings": return self.send(200, app_settings_set(data))
         if path == "/api/push/subscribe":
             try: return self.send(200, PUSH.subscribe(data))

@@ -9,7 +9,7 @@
 #   <- OpenAI response (stream or not)
 # Run:  Studio starts it (studio/ui.py). It listens on 127.0.0.1:5005 only: the chat app in Studio is its client
 #       (model "thymos", key: anything).
-import json, os, re, sys, time, types, hashlib, threading, random, copy, datetime, traceback, urllib.request
+import json, os, re, sys, time, types, hashlib, hmac, secrets, threading, random, copy, datetime, traceback, urllib.request
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -884,7 +884,7 @@ def diary_once(now=None):
     now = now or time.time()
     profiles = load_profiles()
     for f in sorted(os.listdir(CHATS)):
-        if not (f.startswith("chat_") and f.endswith(".json")) or f.count(".") != 1: continue
+        if not (f.startswith(("chat_", "app_")) and f.endswith(".json")) or f.count(".") != 1: continue
         cid = f[:-5]
         if cid in _writing: continue
         c = load_chat(cid)
@@ -908,7 +908,7 @@ def diary_loop():
         except Exception as e: log(f"[diary] scan failed: {e}")
 
 # ------------------------------------------------------------------ HTTP (OpenAI-compatible)
-SEEN = {}                                   # ip (+ " probe") -> what that client last did (GET /thymos/clients)
+SEEN = {}                                   # ip (+ " probe") -> what that client last did (for the log)
 def seen(hd, kind, **kw):
     if "probe=studio" in hd.path: return             # Studio's own health poll every few seconds
     ip, start, probe = hd.client_address[0], kw.pop("start", False), "probe=" in hd.path
@@ -918,25 +918,35 @@ def seen(hd, kind, **kw):
     if start: r.update(count=r["count"] + 1, turn_t=time.time(), ok=None, error=None)   # a turn is running
     if kind == "models": r["models_t"] = time.time()
     if len(SEEN) > 20: SEEN.pop(min(SEEN, key=lambda k: SEEN[k]["t"]))
-def seen_list():
-    return sorted((dict(v) for v in SEEN.values()), key=lambda v: -v["t"])
+
+TOKEN = None          # set at start (new_token): Studio sends it as X-Thymos-Key; a web page cannot read the file
+
+def new_token(folder=HERE):
+    """A fresh secret for this run, in <core>/.core_token (Studio reads it there; browsers cannot)."""
+    tok = secrets.token_urlsafe(32)
+    write_json(os.path.join(folder, ".core_token.json"), {"token": tok})
+    return tok
 
 class H(BaseHTTPRequestHandler):
     def _hdr(self, code=200, ctype="application/json"):
-        self.send_response(code); self.send_header("Content-Type", ctype)
-        self.send_header("Access-Control-Allow-Origin", "*"); self.send_header("Access-Control-Allow-Headers", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS"); self.end_headers()
-    def do_OPTIONS(self): self._hdr(204)
+        self.send_response(code); self.send_header("Content-Type", ctype); self.end_headers()
     def log_message(self, *a): pass
+    def local_host(self):
+        """Host is this PC's own name: another name resolving to 127.0.0.1 is DNS rebinding from a web page."""
+        return (self.headers.get("Host") or "").lower().rsplit(":", 1)[0] in ("127.0.0.1", "localhost", "[::1]")
+    def from_studio(self):
+        return self.local_host() and bool(TOKEN) and hmac.compare_digest(self.headers.get("X-Thymos-Key", ""), TOKEN)
+    def refuse(self):
+        self._hdr(403); self.wfile.write(b'{"error":"thymos core: only Studio may call it"}')
     def do_GET(self):
-        if self.path.split("?")[0].rstrip("/") == "/thymos/clients":     # Studio's connection wizard: who reached the core
-            self._hdr(); self.wfile.write(json.dumps(seen_list(), ensure_ascii=False).encode()); return
+        if not self.local_host(): return self.refuse()
         seen(self, "models" if "/models" in self.path else "ping")
         if self.path.split("?")[0].rstrip("/").endswith("/models"):
             self._hdr(); self.wfile.write(json.dumps({"object": "list", "data": [{"id": m, "object": "model", "owned_by": "local"} for m in ("thymos", "kira-core")]}).encode())
         else:
             self._hdr(); self.wfile.write(b'{"status":"thymos core is running"}')
     def do_POST(self):
+        if not self.from_studio(): return self.refuse()
         if self.path.split("?")[0].rstrip("/") == "/thymos/initiate":
             req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             try:
@@ -978,6 +988,7 @@ def bind_addr(cfg):
     return ("127.0.0.1", int(cfg.get("port", 5005)))
 
 if __name__ == "__main__":
+    TOKEN = new_token()
     srv = ThreadingHTTPServer(bind_addr(CFG), H)
     threading.Thread(target=diary_loop, daemon=True).start()
     log(f"thymos core: http://127.0.0.1:{CFG['port']}/v1  (model 'thymos'; profiles: {', '.join(load_profiles())})")

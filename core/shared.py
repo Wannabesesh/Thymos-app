@@ -1,16 +1,41 @@
 # What both the core and Thymos Studio need: calls to an OpenAI-compatible provider, JSON files, time zones,
 # and cleaning the client's instructions out of the player's message. Studio imports this file from core/.
-import io, json, os, re, datetime, urllib.error, urllib.request
+import io, json, os, re, sys, threading, time, datetime, urllib.error, urllib.request
 
 CORE = os.path.dirname(os.path.abspath(__file__))
 
 # ---------------------------------------------------------------- files
 def read_json(fp, default=None):
-    try: return json.load(open(fp, encoding="utf-8"))
+    """The file's JSON, or `default` when there is none. A broken file is moved aside (…corrupt-<time>), not
+    silently treated as missing: a game must not quietly restart from zero, and the old file stays for rescue."""
+    try:
+        with open(fp, encoding="utf-8") as f: return json.load(f)
+    except FileNotFoundError: return default
+    except ValueError:
+        aside = f"{fp}.corrupt-{int(time.time())}"
+        try: os.replace(fp, aside); print(f"thymos: битый файл {os.path.basename(fp)} отложен в {os.path.basename(aside)}", file=sys.stderr)
+        except OSError: pass
+        return default
     except Exception: return default
 
+def core_token(core_dir):
+    """The running core's secret (proxy.new_token): Studio sends it with every call, a web page cannot read it."""
+    return (read_json(os.path.join(core_dir, ".core_token.json"), {}) or {}).get("token", "")
+
 def write_json(fp, obj, indent=None):
-    json.dump(obj, open(fp, "w", encoding="utf-8"), ensure_ascii=False, indent=indent)
+    """Whole or not at all: written to a temp file next to it, then swapped in (a kill mid-write keeps the old file)."""
+    tmp = f"{fp}.{os.getpid()}.{threading.get_ident()}.tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f: json.dump(obj, f, ensure_ascii=False, indent=indent)
+        for i in range(20):                        # Windows: the target may be open in a reader for a moment
+            try: os.replace(tmp, fp); return
+            except PermissionError:
+                if i == 19: raise
+                time.sleep(0.05)
+    finally:
+        if os.path.exists(tmp):
+            try: os.remove(tmp)
+            except OSError: pass
 
 # ---------------------------------------------------------------- provider (the voice, her life, the sensor)
 # providers.json: ready settings per provider. A config without "provider" is DeepSeek (older configs work as they are).
@@ -44,7 +69,7 @@ def api_key(up):
     for line in (open(kf, encoding="utf-8") if os.path.exists(kf) else []):
         if line.strip().startswith(var + "="):
             return line.split("=", 1)[1].strip().strip('"').strip("'")
-    raise RuntimeError(f"no API key: set {var} or put {var}=... into {kf}")
+    raise RuntimeError(f"нет ключа модели ({var}): впиши его в Studio → Модель")
 
 # A parameter the provider rejected with HTTP 400 is dropped (max_tokens renamed) and the call is retried once;
 # remembered per base_url for the life of the process, so later calls do not hit the same 400.
@@ -59,11 +84,29 @@ def _without(body, gone):
             if k == "max_tokens": out["max_completion_tokens"] = v
     return out
 
+BUSY = (429, 500, 502, 503, 504)       # the provider is overloaded or limits the rate: worth another try
+WAITS = (3, 8)                         # seconds before the 2nd and 3rd try (or the provider's Retry-After, up to 30)
+
 def _post(url, key, body, timeout):
     hdr = {"Content-Type": "application/json", **({"Authorization": "Bearer " + key} if key else {})}
-    req = urllib.request.Request(url, json.dumps(body).encode(), hdr)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read())
+    data = json.dumps(body).encode()
+    for i in range(len(WAITS) + 1):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, data, hdr), timeout=timeout) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            if e.code not in BUSY: raise
+            if i == len(WAITS):
+                if e.code == 429: raise RuntimeError("провайдер модели упёрся в лимит запросов (429): подожди минуту "
+                                                     "или проверь тариф и баланс") from None
+                raise RuntimeError(f"провайдер модели не отвечает (ошибка {e.code}): попробуй позже") from None
+            try: wait = min(30.0, float(e.headers.get("Retry-After") or WAITS[i]))
+            except (TypeError, ValueError): wait = WAITS[i]
+        except urllib.error.URLError as e:   # connection refused / reset (not a timeout: that already waited long)
+            if isinstance(e.reason, TimeoutError) or i == len(WAITS):
+                raise RuntimeError(f"нет связи с провайдером модели: {e.reason}") from None
+            wait = WAITS[i]
+        time.sleep(wait)
 
 def chat_completion(up, body, timeout):
     """POST <base_url>/chat/completions with the provider's key; the parsed response."""

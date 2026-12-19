@@ -83,6 +83,11 @@ class ModelCfg(unittest.TestCase):
         M.save("ollama", "qwen3.5:4b", None, None)
         self.assertTrue(M.get()["has_key"])
 
+    @unittest.skipUnless(os.name == "posix", "file modes are a Unix thing")
+    def test_env_readable_only_by_owner(self):
+        M.save("openai", "gpt-x", "sk-1", None)
+        self.assertEqual(os.stat(M.ENV).st_mode & 0o777, 0o600)
+
     def test_key_with_newline_rejected(self):              # one line per key in .env: no injecting a second variable
         with self.assertRaises(ValueError):
             M.save("openai", "gpt-x", "sk-1\nXAI_API_KEY=evil", None)

@@ -6,6 +6,7 @@ profiles/gen_*.json
 !profiles/gen_starter_*.json
 .env
 config.json
+.core_token.json
 players/
 ev2/
 ev2_models/

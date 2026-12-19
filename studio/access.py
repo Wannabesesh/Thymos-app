@@ -7,7 +7,9 @@ PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "access.json")
 COOKIE = "thymos_access"
 
 def _save(tok):
-    with open(PATH, "w", encoding="utf-8") as f: json.dump({"token": tok}, f)
+    tmp = PATH + ".tmp"                                  # whole or not at all: a broken file would lock every phone out
+    with open(tmp, "w", encoding="utf-8") as f: json.dump({"token": tok}, f)
+    os.replace(tmp, PATH)
     return tok
 
 def token():

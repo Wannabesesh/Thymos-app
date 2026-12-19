@@ -23,7 +23,9 @@ def _load():
 
 def _write(d):
     os.makedirs(LOCAL, exist_ok=True)
-    with open(STORE, "w", encoding="utf-8") as f: json.dump(d, f, indent=1)
+    tmp = STORE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f: json.dump(d, f, indent=1)
+    os.replace(tmp, STORE)
 
 def public_key():
     """The VAPID public key the page subscribes with (made once, on first use)."""

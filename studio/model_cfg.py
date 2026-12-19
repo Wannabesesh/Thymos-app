@@ -68,8 +68,12 @@ def save(provider, model, key, base_url):
     if key:
         lines = [l for l in _env_lines() if not l.strip().startswith(blk["key_var"] + "=")]
         lines.append(f"{blk['key_var']}={key}")
-        with open(ENV, "w", encoding="utf-8", newline="\n") as f: f.write("\n".join(lines) + "\n")
-    with open(CONFIG, "w", encoding="utf-8") as f: json.dump(c, f, ensure_ascii=False, indent=2)
+        tmp = ENV + ".tmp"                        # whole or not at all; on Unix readable by the owner only
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with open(fd, "w", encoding="utf-8", newline="\n") as f: f.write("\n".join(lines) + "\n")
+        if os.name == "posix": os.chmod(tmp, 0o600)
+        os.replace(tmp, ENV)
+    shared.write_json(CONFIG, c, indent=2)
     return get()
 
 def test(provider, model, key, base_url):

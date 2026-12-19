@@ -3,6 +3,7 @@
 # A turn is a list of blocks {"k": "act"|"say", "t": text}: the player never types *asterisks*, the app adds them.
 import json, os, re, time, urllib.request, hashlib, threading, functools
 import studio_api
+from shared import core_token     # core/ is on the path (studio_api.py)
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CHATS = os.path.join(ROOT, "chats")
@@ -137,7 +138,7 @@ def _core_url(path):
 
 def _post(path, body, timeout):
     req = urllib.request.Request(_core_url(path), json.dumps(body, ensure_ascii=False).encode("utf-8"),
-                                 {"Content-Type": "application/json"})
+                                 {"Content-Type": "application/json", "X-Thymos-Key": core_token(studio_api.KRP)})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r: return json.loads(r.read())
     except urllib.error.HTTPError as e:

@@ -82,6 +82,46 @@ class Retry(unittest.TestCase):
         self.assertEqual(out["choices"][0]["message"]["content"], '{"ok": true}')
         self.assertEqual(len(sent), 3)
 
+    def http(self, code, headers=None):
+        return urllib.error.HTTPError("http://x/chat/completions", code, "err", headers or {}, io.BytesIO(b'{"error":"busy"}'))
+
+    def test_busy_provider_is_retried(self):              # 429 / 5xx / dropped connection: wait and go again
+        for first in (self.http(429, {"Retry-After": "1"}), self.http(503), urllib.error.URLError(ConnectionResetError())):
+            with self.subTest(first=str(first)):
+                calls = []
+                def fake(req, timeout=None):
+                    calls.append(1)
+                    if len(calls) == 1: raise first
+                    return Resp(OK)
+                up = {"provider": "openai", "base_url": "http://busy.test/v1", "key_var": "T_KEY"}
+                with mock.patch.dict(os.environ, {"T_KEY": "k"}), mock.patch("urllib.request.urlopen", fake), \
+                     mock.patch.object(shared.time, "sleep") as sl:
+                    out = shared.chat_completion(up, {"model": "m", "messages": []}, 5)
+                self.assertEqual(len(calls), 2)
+                self.assertTrue(sl.called)
+                self.assertEqual(out["choices"][0]["message"]["content"], '{"ok": true}')
+
+    def test_rate_limit_gives_up_with_plain_words(self):
+        calls = []
+        def fake(req, timeout=None): calls.append(1); raise self.http(429)
+        up = {"provider": "openai", "base_url": "http://busy2.test/v1", "key_var": "T_KEY"}
+        with mock.patch.dict(os.environ, {"T_KEY": "k"}), mock.patch("urllib.request.urlopen", fake), \
+             mock.patch.object(shared.time, "sleep"):
+            with self.assertRaises(RuntimeError) as cm:
+                shared.chat_completion(up, {"model": "m", "messages": []}, 5)
+        self.assertEqual(len(calls), 3)
+        self.assertIn("лимит", str(cm.exception))
+
+    def test_auth_error_not_retried(self):
+        calls = []
+        def fake(req, timeout=None): calls.append(1); raise self.http(401)
+        up = {"provider": "openai", "base_url": "http://auth.test/v1", "key_var": "T_KEY"}
+        with mock.patch.dict(os.environ, {"T_KEY": "k"}), mock.patch("urllib.request.urlopen", fake), \
+             mock.patch.object(shared.time, "sleep"):
+            with self.assertRaises(urllib.error.HTTPError):
+                shared.chat_completion(up, {"model": "m", "messages": []}, 5)
+        self.assertEqual(len(calls), 1)
+
     def test_other_400_is_raised(self):
         def fake(req, timeout=None): raise http_400("Invalid API key")
         up = {"provider": "openai", "base_url": "http://bad.test/v1", "key_var": "T_KEY"}

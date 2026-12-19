@@ -1,4 +1,5 @@
-import os, sys, unittest
+import os, sys, tempfile, time, unittest
+from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "core"))
 import proxy  # noqa: E402
@@ -90,6 +91,24 @@ class Initiate(unittest.TestCase):
     def test_quiet_hours_do_not_speak(self):
         out = proxy.handle_initiate(self.req("texting_t", quiet=[13, 15]))
         self.assertIsNone(out["text"]); self.assertEqual(out["why"], "тихие часы")
+
+
+class DiaryForAppGames(unittest.TestCase):
+    def test_app_games_get_diary(self):             # 1.0 scanned only chat_* (external clients): app games never had one
+        with tempfile.TemporaryDirectory() as d:
+            for f in ("app_abc.json", "app_abc.log.jsonl", "chat_old.json"): open(os.path.join(d, f), "w").write("{}")
+            now = time.time(); p = {"id": "gen_x", "bio": "карточка"}
+            with mock.patch.object(proxy, "CHATS", d), \
+                 mock.patch.object(proxy, "load_chat", return_value={"last_time": now - 3 * 3600}), \
+                 mock.patch.object(proxy, "load_profiles", return_value={"gen_x": p}), \
+                 mock.patch.object(proxy.DIARY, "log_rows", return_value=[{"profile": "gen_x"}]), \
+                 mock.patch.object(proxy.DIARY, "due", return_value=True), \
+                 mock.patch.object(proxy, "load_player", return_value={"name": "Макс"}), \
+                 mock.patch.object(proxy.EV2M, "brief", return_value=""), \
+                 mock.patch.object(proxy.MEM, "last_summary", return_value=""), \
+                 mock.patch.object(proxy.DIARY, "write") as w:
+                proxy.diary_once(now)
+            self.assertEqual(sorted(c.args[0] for c in w.call_args_list), ["app_abc", "chat_old"])
 
 
 if __name__ == "__main__":
