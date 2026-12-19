@@ -1,0 +1,34 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Tests
+        run: for t in tests/test_*.py; do python "$t" || exit 1; done
+      - name: Archives and notes
+        run: |
+          ver="${GITHUB_REF_NAME#v}"
+          git archive --format=tar.gz --prefix="Thymos-$ver/" -o "Thymos-$ver-linux.tar.gz" HEAD
+          git archive --format=zip --prefix="Thymos-$ver/" -o "Thymos-$ver-windows.zip" HEAD
+          awk -v v="$ver" '$0 ~ "^## "v { on=1; next } /^## / { on=0 } on' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "CHANGELOG.md has no section for $ver"; exit 1; }
+      - uses: softprops/action-gh-release@v2
+        with:
+          body_path: notes.md
+          files: |
+            Thymos-*-linux.tar.gz
+            Thymos-*-windows.zip

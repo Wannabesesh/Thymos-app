@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#141018"/>
+      <stop offset="1" stop-color="#2a161e"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="0.85" cy="0.1" r="0.6">
+      <stop offset="0" stop-color="#ec8463" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ec8463" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.08" cy="1" r="0.55">
+      <stop offset="0" stop-color="#c85a8c" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#c85a8c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="logo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f08a8a"/>
+      <stop offset="1" stop-color="#c2547a"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#ffd2c2"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="340" rx="28" fill="url(#bg)"/>
+  <rect width="1200" height="340" rx="28" fill="url(#glowA)"/>
+  <rect width="1200" height="340" rx="28" fill="url(#glowB)"/>
+  <g fill="none" stroke="#ec8463" stroke-opacity="0.18" stroke-width="2">
+    <path d="M760 250 C 830 170, 900 300, 970 220 S 1110 160, 1160 210"/>
+    <path d="M760 275 C 840 205, 910 320, 985 245 S 1110 190, 1160 240" stroke-opacity="0.1"/>
+  </g>
+  <rect x="80" y="100" width="140" height="140" rx="36" fill="url(#logo)"/>
+  <text x="150" y="207" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="104" font-weight="700" fill="#2a161e">θ</text>
+  <text x="260" y="182" font-family="'Segoe UI', system-ui, -apple-system, Roboto, sans-serif" font-size="88" font-weight="800" fill="url(#title)" letter-spacing="-1">Thymos</text>
+  <text x="264" y="228" font-family="'Segoe UI', system-ui, -apple-system, Roboto, sans-serif" font-size="27" fill="#d9c4c9">Ролевой чат, где у персонажа есть характер,</text>
+  <text x="264" y="262" font-family="'Segoe UI', system-ui, -apple-system, Roboto, sans-serif" font-size="27" fill="#d9c4c9">а не только слова</text>
+  <g font-family="'Segoe UI', system-ui, -apple-system, Roboto, sans-serif" font-size="17" fill="#ffd9cc">
+    <rect x="850" y="64" width="128" height="34" rx="17" fill="#ec8463" fill-opacity="0.16" stroke="#ec8463" stroke-opacity="0.5"/>
+    <text x="914" y="87" text-anchor="middle">ядро чувств</text>
+    <rect x="990" y="64" width="128" height="34" rx="17" fill="#ec8463" fill-opacity="0.16" stroke="#ec8463" stroke-opacity="0.5"/>
+    <text x="1054" y="87" text-anchor="middle">память</text>
+    <rect x="850" y="110" width="128" height="34" rx="17" fill="#c85a8c" fill-opacity="0.16" stroke="#c85a8c" stroke-opacity="0.5"/>
+    <text x="914" y="133" text-anchor="middle">её день</text>
+    <rect x="990" y="110" width="128" height="34" rx="17" fill="#c85a8c" fill-opacity="0.16" stroke="#c85a8c" stroke-opacity="0.5"/>
+    <text x="1054" y="133" text-anchor="middle">локально</text>
+  </g>
+</svg>

@@ -1,0 +1,11 @@
+__pycache__/
+chats/
+*.bak-*
+profiles/auto_*.json
+profiles/gen_*.json
+!profiles/gen_starter_*.json
+.env
+config.json
+players/
+ev2/
+ev2_models/

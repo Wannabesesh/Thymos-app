@@ -1,0 +1,21 @@
+{
+  "port": 5005,
+  "user_name": "Собеседник",
+  "upstream": {
+    "provider": "deepseek",
+    "base_url": "https://api.deepseek.com",
+    "model": "deepseek-flash",
+    "key_var": "DEEPSEEK_API_KEY",
+    "key_file": "../.env",
+    "temperature": 0.8,
+    "max_tokens": 2500
+  },
+  "sensor": "cloud",
+  "sensor_model": "qwen3.5:4b",
+  "max_gap_h": 72,
+  "auto_profiles": true,
+  "voice": {
+    "plan": true,
+    "thinking": true
+  }
+}

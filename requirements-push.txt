@@ -1,0 +1,2 @@
+# optional: push notifications to an installed phone app (needs HTTPS, e.g. tailscale serve)
+pywebpush==2.5.0

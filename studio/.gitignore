@@ -1,0 +1,14 @@
+bin/
+models/
+dl/
+out/
+__pycache__/
+*.pyc
+config.local.json
+characters/*
+!characters/starter_*/
+characters/starter_*/*
+!characters/starter_*/char.json
+local/
+chats/
+access.json

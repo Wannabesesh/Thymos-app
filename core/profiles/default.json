@@ -1,0 +1,29 @@
+{
+  "id": "default",
+  "char_name": "Персонаж",
+  "match": [],
+  "medium": "для ролевой сцены",
+  "messenger_style": false,
+  "show_actions": true,
+  "routine": false,
+  "tz_shift_h": 0,
+  "genome": {
+    "tease": 0.5,
+    "vulnerability": 0.5,
+    "lie_intolerance": 0.6,
+    "pace_sensitivity": 0.5,
+    "flirt_appetite": 0.5,
+    "grudge": 0.5,
+    "self_preservation": 0.75,
+    "openness": 0.5,
+    "loneliness": 0.4
+  },
+  "disclosure": {
+    "deep": "самое личное и болезненное из своего прошлого",
+    "personal": "чувства, семья, страхи",
+    "light": "работа, быт, увлечения"
+  },
+  "deep_regex": "",
+  "topics": {},
+  "canon": ""
+}

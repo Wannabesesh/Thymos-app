@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thymos — вход</title>
+<link rel="icon" href="/pwa/icon-192.png">
+<style>
+:root{--bg:#f5f3f0;--panel:#fff;--ink:#1c1a1f;--muted:#6f6a75;--line:#e6e2dd;--accent:#d0603f}
+@media (prefers-color-scheme: dark){:root{--bg:#111014;--panel:#19181d;--ink:#ece9f1;--muted:#8f8a99;--line:#2a2830;--accent:#ec8362}}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);
+  font:15px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;padding:20px;box-sizing:border-box}
+.card{max-width:360px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px 24px;text-align:center}
+.mk{width:44px;height:44px;margin:0 auto 14px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:24px;color:#fff;
+  background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#8b5cf6))}
+h1{font-size:18px;margin:0 0 10px}
+p{margin:8px 0;color:var(--muted)}
+b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="mk">θ</div>
+  <h1>Нужен вход с компьютера</h1>
+  <p>Отсканируйте QR-код на компьютере, где запущен Thymos: <b>Studio → Телефон</b>.</p>
+  <p>Если код уже сканировали, а эта страница снова тут — доступ сбросили. Отсканируйте новый.</p>
+</div>
+</body>
+</html>

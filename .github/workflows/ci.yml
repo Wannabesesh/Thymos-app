@@ -1,0 +1,47 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONIOENCODING: utf-8
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Tests
+        shell: bash
+        run: |
+          rc=0
+          for t in tests/test_*.py; do
+            echo "::group::$t"
+            python "$t" || rc=1
+            echo "::endgroup::"
+          done
+          exit $rc
+
+  start-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: start.sh brings Studio up
+        run: |
+          ./start.sh > start.log 2>&1 &
+          for i in $(seq 1 240); do
+            if curl -sf http://127.0.0.1:7860/api/status; then echo; exit 0; fi
+            sleep 1
+          done
+          cat start.log; exit 1

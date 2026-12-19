@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thymos Studio</title>
+<link rel="manifest" href="/pwa/manifest.webmanifest">
+<meta name="theme-color" content="#111014">
+<link rel="icon" href="/pwa/icon-192.png">
+<style>
+:root{
+  --bg:#f5f3f0; --panel:#ffffff; --ink:#1c1a1f; --muted:#6f6a75; --line:#e6e2dd;
+  --accent:#d0603f; --accent-ink:#fff; --chip:#efebe6; --chip-on:#fbe1d6;
+  --ok:#1f8a4c; --warn:#b26a00; --bad:#c0392b; --shadow:0 1px 3px rgba(20,16,24,.06),0 6px 20px rgba(20,16,24,.04);
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111014; --panel:#19181d; --ink:#ece9f1; --muted:#8f8a99; --line:#2a2830;
+    --accent:#ec8362; --accent-ink:#1b0d07; --chip:#222027; --chip-on:#3b2620;
+    --ok:#5ad08a; --warn:#f0b54a; --bad:#f07a6c; --shadow:0 1px 0 rgba(255,255,255,.02);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;background:color-mix(in srgb,var(--bg) 82%,transparent);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mk{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:700;font-size:17px;color:var(--accent-ink);
+  background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#8b5cf6))}
+.brand h1{font-size:15.5px;margin:0;font-weight:650;letter-spacing:.01em}
+.brand small{color:var(--muted);font-size:12px;font-weight:500;margin-left:6px}
+#quit{margin-left:auto;background:none;border-color:transparent;color:var(--muted)}
+#quit:hover{color:var(--bad);border-color:var(--line)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.stack>*+*{margin-top:12px}
+label.t{display:block;font-weight:650;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:7px}
+textarea,input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 11px;transition:border-color .15s}
+textarea{resize:vertical;min-height:110px;line-height:1.55}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+::placeholder{color:color-mix(in srgb,var(--muted) 75%,transparent)}
+.row{display:flex;gap:10px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:4px 11px;font-size:13px;cursor:pointer;user-select:none;transition:all .12s}
+.chip:hover{border-color:var(--accent)}
+.chip.on{background:var(--chip-on);border-color:var(--accent)}
+input[type=range]{padding:0;accent-color:var(--accent);background:none;border:none;box-shadow:none}
+button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:7px 12px;transition:all .12s}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:650;padding:11px 14px;font-size:15px;width:100%}
+button.primary:hover{filter:brightness(1.06)}
+button:disabled{opacity:.45;cursor:default}
+button.icon{flex:0 0 auto;padding:7px 10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.hint{font-size:12.5px;color:var(--muted)}
+#navTabs{display:flex;gap:2px;background:var(--chip);padding:3px;border-radius:10px;margin-left:8px}
+#navTabs button{border:none;background:none;padding:5px 12px;font-weight:600;font-size:13px;color:var(--muted);border-radius:7px}
+#navTabs button.on{background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
+@media (max-width:520px){ .brand small{display:none} #quit{font-size:0;padding:6px 8px} #quit:before{content:"⏻";font-size:16px} }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="mk">θ</div><h1>Thymos<small id="ver">Studio</small></h1></div>
+  <nav id="navTabs"><button data-to="chat" class="on">Чаты</button><button data-to="studio">Studio</button></nav>
+  <button id="quit" title="Выключить Studio и ядро">⏻ Выключить</button>
+</header>
+
+<main id="page-chat"></main>
+<main id="page-studio" style="display:none"></main>
+
+<script>
+(function(){const h=document.querySelector("header");const f=()=>document.documentElement.style.setProperty("--hdr",(h.offsetHeight+6)+"px");f();addEventListener("resize",f);})();
+const $ = s => document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+document.querySelectorAll("#navTabs button").forEach(b=>b.onclick=()=>{ location.hash=b.dataset.to==="studio"?"#studio":"#chat"; });
+$("#quit").onclick=async()=>{ if(!confirm("Выключить Thymos (Studio и ядро)?")) return;
+  try{ await fetch("/api/quit",{method:"POST",body:"{}"}); }catch(e){}
+  document.body.innerHTML='<div style="padding:60px;text-align:center;font:16px system-ui;color:#999">Thymos выключен. Вкладку можно закрыть.</div>'; };
+</script>
+<script>fetch("/api/status").then(r=>r.json()).then(s=>{ if(s.version) document.getElementById("ver").textContent="Studio · "+s.version; }).catch(()=>{});</script>
+<script>if("serviceWorker" in navigator&&window.isSecureContext) navigator.serviceWorker.register("/sw.js").catch(()=>{});</script>
+<script src="/qr.js"></script>
+<script src="/studio.js"></script>
+<script src="/chat.js"></script>
+<script src="/local.js"></script>
+</body>
+</html>
